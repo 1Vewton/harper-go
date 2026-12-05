@@ -1,0 +1,144 @@
+package gh
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+
+	"github.com/google/go-github/v93/github"
+)
+
+// Requester defines the basic requester
+type Requester struct {
+	client *github.Client
+}
+
+// NewRequester creates new requester
+func NewRequester(
+	token *string,
+) (*Requester, error) {
+	opts := []github.ClientOptionsFunc{}
+	if token != nil {
+		opts = append(
+			opts,
+			github.WithAuthToken(
+				*token,
+			),
+		)
+	}
+	client, err := github.NewClient(
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &Requester{
+		client: client,
+	}, nil
+}
+
+// HasRelease checks if there is release for the repo
+func (requester *Requester) HasRelease(
+	ctx context.Context,
+	owner string,
+	repo string,
+	releaseTag string,
+) (bool, error) {
+	releases, _, err := requester.client.Repositories.ListReleases(
+		ctx,
+		owner,
+		repo,
+		&github.ListOptions{},
+	)
+	if err != nil {
+		return false, err
+	}
+	for _, release := range releases {
+		if release.TagName == releaseTag {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// DownloadRelease downloads the release
+func (requester *Requester) DownloadRelease(
+	ctx context.Context,
+	redirectClient *http.Client,
+	owner string,
+	repo string,
+	releaseTag string,
+	assetName string,
+) ([]byte, error) {
+	hasRelease, err := requester.HasRelease(
+		ctx,
+		owner,
+		repo,
+		releaseTag,
+	)
+	if err != nil {
+		return nil, err
+	}
+	if !hasRelease {
+		return nil, fmt.Errorf(
+			"for repo %s/%s, no tag %s exists for releases",
+			owner,
+			repo,
+			releaseTag,
+		)
+	}
+	releaseFetched, _, err := requester.client.Repositories.GetReleaseByTag(
+		ctx,
+		owner,
+		repo,
+		releaseTag,
+	)
+	if err != nil {
+		return nil, err
+	}
+	assets, _, err := requester.client.Repositories.ListReleaseAssets(
+		ctx,
+		owner,
+		repo,
+		releaseFetched.GetID(),
+		&github.ListOptions{},
+	)
+	for _, asset := range assets {
+		currentAssetName := asset.GetName()
+		if currentAssetName == assetName {
+			closer, _, err := requester.client.Repositories.DownloadReleaseAsset(
+				ctx,
+				owner,
+				repo,
+				asset.GetID(),
+				redirectClient,
+			)
+			if err != nil {
+				return nil, err
+			}
+			directClose := func() {
+				_ = closer.Close()
+			}
+			defer directClose()
+			byteData := []byte{}
+			buffer := bytes.NewBuffer(
+				byteData,
+			)
+			var byteWriter io.Writer = buffer
+			_, err = io.Copy(
+				byteWriter,
+				closer,
+			)
+			if err != nil {
+				return nil, err
+			}
+			return buffer.Bytes(), nil
+		}
+	}
+	return nil, fmt.Errorf(
+		"cannot find release with name %s",
+		assetName,
+	)
+}
