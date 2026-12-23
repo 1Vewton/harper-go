@@ -33,10 +33,23 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	requester.HasRelease(
+	hasRelease, err := requester.HasRelease(
 		ctx,
 		ownerName,
 		repoName,
 		currentVersion,
 	)
+	if err != nil {
+		panic(err)
+	}
+	if !hasRelease {
+		panic(
+			fmt.Sprintf(
+				"%s/%s does not have release tag %s",
+				ownerName,
+				repoName,
+				currentVersion,
+			),
+		)
+	}
 }
