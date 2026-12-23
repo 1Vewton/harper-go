@@ -71,7 +71,7 @@ func (requester *Requester) DownloadRelease(
 	repo string,
 	releaseTag string,
 	assetName string,
-) ([]byte, error) {
+) ([]byte, *string, error) {
 	hasRelease, err := requester.HasRelease(
 		ctx,
 		owner,
@@ -79,10 +79,10 @@ func (requester *Requester) DownloadRelease(
 		releaseTag,
 	)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !hasRelease {
-		return nil, fmt.Errorf(
+		return nil, nil, fmt.Errorf(
 			"for repo %s/%s, no tag %s exists for releases",
 			owner,
 			repo,
@@ -96,7 +96,7 @@ func (requester *Requester) DownloadRelease(
 		releaseTag,
 	)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	assets, _, err := requester.client.Repositories.ListReleaseAssets(
 		ctx,
@@ -116,7 +116,7 @@ func (requester *Requester) DownloadRelease(
 				redirectClient,
 			)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			directClose := func() {
 				_ = closer.Close()
@@ -132,12 +132,13 @@ func (requester *Requester) DownloadRelease(
 				closer,
 			)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
-			return buffer.Bytes(), nil
+			checksum := asset.GetDigest()
+			return buffer.Bytes(), &checksum, nil
 		}
 	}
-	return nil, fmt.Errorf(
+	return nil, nil, fmt.Errorf(
 		"cannot find release with name %s",
 		assetName,
 	)

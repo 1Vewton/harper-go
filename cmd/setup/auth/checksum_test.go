@@ -24,3 +24,23 @@ func TestChecksum(t *testing.T) {
 		)
 	}
 }
+
+// TestGithubChecksum checks the checksum by managing github checksum
+func TestGithubChecksum(t *testing.T) {
+	t.Parallel()
+	const originalCode string = "sha256:f677b23c0ef5675b4bd389d6acf8f18fb7d8b5e405036565b1e71ffc0bd8aad0"
+	const filePath string = "testdata/phontx_0.1.0_checksums.txt"
+	validated, err := ValidateChecksumByGithub(
+		originalCode,
+		filePath,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !validated {
+		t.Fatalf(
+			"expected the file to get successfully validated: %s",
+			filePath,
+		)
+	}
+}

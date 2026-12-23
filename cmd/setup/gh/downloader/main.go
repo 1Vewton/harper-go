@@ -67,7 +67,7 @@ func main() {
 	redirectClient := &http.Client{
 		Timeout: 5 * time.Second,
 	}
-	byteData, err := githubClient.DownloadRelease(
+	byteData, checksum, err := githubClient.DownloadRelease(
 		ctx,
 		redirectClient,
 		owner,
@@ -75,19 +75,34 @@ func main() {
 		releaseTagName,
 		assetName,
 	)
+	if checksum == nil {
+		panic(
+			"failed to get checksum",
+		)
+	}
 	if err != nil {
 		panic(err)
 	}
-	fileName := fmt.Sprintf(
+	filePath := fmt.Sprintf(
 		"./%s",
 		assetName,
 	)
 	err = os.WriteFile(
-		fileName,
+		filePath,
 		byteData,
 		0644,
 	)
 	if err != nil {
 		panic(err)
+	}
+	isValidated, err := auth.ValidateChecksumByGithub(
+		*checksum,
+		filePath,
+	)
+	if err != nil {
+		panic(err)
+	}
+	if !isValidated {
+		panic("The downloaded data is not successfully validated")
 	}
 }
