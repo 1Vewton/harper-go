@@ -12,10 +12,7 @@ func CargoExists() bool {
 		"-v",
 	)
 	err := cmd.Run()
-	if err != nil {
-		return false
-	}
-	return true
+	return err == nil
 }
 
 // Build builds the rust project
