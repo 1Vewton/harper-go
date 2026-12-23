@@ -146,3 +146,56 @@ func (requester *Requester) DownloadRelease(
 		assetName,
 	)
 }
+
+// AddAsset adds asset built to the release
+func (requester *Requester) AddAsset(
+	ctx context.Context,
+	assetData []byte,
+	assetName string,
+	label string,
+	owner string,
+	repo string,
+	releaseTag string,
+) error {
+	dataReader := bytes.NewReader(
+		assetData,
+	)
+	hasRelease, err := requester.HasRelease(
+		ctx,
+		owner,
+		repo,
+		releaseTag,
+	)
+	if err != nil {
+		return err
+	}
+	if !hasRelease {
+		return fmt.Errorf(
+			"no such release tag %s for repo %s/%s",
+			releaseTag,
+			owner,
+			repo,
+		)
+	}
+	releaseFetched, _, err := requester.client.Repositories.GetReleaseByTag(
+		ctx,
+		owner,
+		repo,
+		releaseTag,
+	)
+	if err != nil {
+		return err
+	}
+	opts := &github.UploadOptions{
+		Name:  assetName,
+		Label: label,
+	}
+	_, _, err = requester.client.Repositories.UploadReleaseAssetFromRelease(
+		ctx,
+		releaseFetched,
+		opts,
+		dataReader,
+		int64(len(assetData)),
+	)
+	return err
+}

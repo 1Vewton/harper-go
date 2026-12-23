@@ -7,8 +7,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/1Vewton/harper-go/cmd/setup/auth"
-	"github.com/1Vewton/harper-go/cmd/setup/gh"
+	"github.com/1Vewton/harper-go/internal/auth"
+	"github.com/1Vewton/harper-go/internal/gh"
 )
 
 func main() {

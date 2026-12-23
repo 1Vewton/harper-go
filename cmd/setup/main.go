@@ -4,13 +4,16 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/1Vewton/harper-go/cmd/setup/auth"
-	"github.com/1Vewton/harper-go/cmd/setup/gh"
+	"github.com/1Vewton/harper-go/internal/auth"
+	"github.com/1Vewton/harper-go/internal/gh"
 )
 
 const currentVersion string = "v0.1.0"
 const ownerName string = "1Vewton"
 const repoName string = "harper-go"
+
+// ModuleCurrentVersion010 defines the current version that is 0.1.0
+var ModuleCurrentVersion010 string = "v0.1.0"
 
 func main() {
 	ctx := context.Background()
