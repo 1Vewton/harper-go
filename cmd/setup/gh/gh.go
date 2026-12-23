@@ -105,6 +105,9 @@ func (requester *Requester) DownloadRelease(
 		releaseFetched.GetID(),
 		&github.ListOptions{},
 	)
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, asset := range assets {
 		currentAssetName := asset.GetName()
 		if currentAssetName == assetName {
